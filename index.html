@@ -452,7 +452,7 @@ const lot2parc = {}; Object.entries(M.lotes).forEach(([p, ls]) => Object.keys(ls
 try { MP.mapas = JSON.parse(localStorage.getItem("herb.mapas") || "null"); } catch (e) {}
 async function cargaMapas(forzar) {
   let ult = 0; try { ult = +localStorage.getItem("herb.mapas.t") || 0; } catch (e) {}
-  const viejo = !MP.mapas || !MP.mapas._historico || Date.now() - ult > 12 * 3600e3;
+  const viejo = !MP.mapas || !MP.mapas._historico || Date.now() - ult > 3600e3;
   if (MP.cargando || !API || (!viejo && !forzar)) return;
   try { localStorage.setItem("herb.mapas.t", String(Date.now())); } catch (e) {}
   MP.cargando = true;
@@ -551,7 +551,7 @@ $("nav").onclick = e => { const b = e.target.closest("button"); if (b) tab(b.dat
 function render() { if (T === "reg") renderForm(); if (T === "av") renderAvance(); if (T === "bd") renderBD(); if (T === "map") renderMapa(); }
 options($("aFundo"), FUNDOS, "", "Todos"); options($("aPas"), PASADAS, "", "Todas"); options($("bFundo"), FUNDOS, "", "Todos");
 $("fUser").value = S.user || "";
-$("sync").onclick = () => { if (lastErr) toast(lastErr); sync(); };
+$("sync").onclick = () => { if (lastErr) toast(lastErr); sync(); cargaMapas(true); };
 render();
 sync();
 cargaMapas();
