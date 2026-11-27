@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aplicación Herbicida</title>
+<meta name="theme-color" content="#3d5a1e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Herbicida">
+<style>
+:root{--bg:#eef1e8;--card:#fff;--ink:#1f2a17;--mut:#66705c;--line:#d9dfcf;--pri:#4f6f2a;--pri2:#3d5a1e;--acc:#c55a11;--ok:#5b8f2a;--soft:#e4edd6;--lime:#ccff66;--warn:#b7791f;--bad:#b42318}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--pri2);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{font-size:17px;margin:0;flex:1;font-weight:650;letter-spacing:.2px}
+#sync{font-size:12px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.15);white-space:nowrap;cursor:pointer}
+nav{display:flex;gap:2px;margin-top:10px;overflow-x:auto}
+nav button{flex:1;min-width:70px;background:none;border:0;color:#d9e6c6;padding:10px 6px;font:inherit;font-size:14px;border-bottom:3px solid transparent;cursor:pointer}
+nav button.on{color:#fff;border-color:var(--lime);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:14px 16px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--pri2)}
+label.f{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+input,select,textarea{width:100%;font:inherit;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);border-color:transparent}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.chip small{opacity:.75;margin-left:4px}
+.btn{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:650;cursor:pointer;background:var(--pri);color:#fff}
+.btn.alt{background:var(--soft);color:var(--pri2)}
+.btn.red{background:#fbe9e7;color:var(--bad)}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:9px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.kv{background:var(--soft);border-radius:10px;padding:8px 10px}
+.kv b{display:block;font-size:18px;color:var(--pri2);font-variant-numeric:tabular-nums}
+.kv span{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
+.kv.hot{background:#fde9d9}.kv.hot b{color:var(--acc)}
+.lots{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:5px;max-height:260px;overflow:auto;padding:2px}
+.lot{border:1px solid var(--line);border-radius:8px;padding:5px 4px;text-align:center;background:#fff;cursor:pointer;font-size:12.5px;user-select:none}
+.lot b{display:block;font-size:13px}
+.lot.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.lot.done{background:#e9f5d8}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tbl th{background:var(--pri);color:#fff;font-weight:600;padding:7px 6px;text-align:right;position:sticky;top:0;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl td{padding:6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl tr.tot td{font-weight:700;background:var(--soft)}
+.tbl td.hl{background:#fde9d9;color:var(--acc);font-weight:700}
+.scroll{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:10px}
+.prog{height:8px;background:#e6eadf;border-radius:99px;overflow:hidden;min-width:60px}
+.prog i{display:block;height:100%;background:var(--ok)}
+.prog.full i{background:var(--pri2)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi span{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
+.kpi b{display:block;font-size:24px;color:var(--pri2);font-variant-numeric:tabular-nums}
+.kpi small{color:var(--mut)}
+.fund{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.parc{display:grid;grid-template-columns:62px 1fr 1fr 1fr 1fr;gap:6px;align-items:center;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.parc.h{font-weight:700;color:var(--mut);font-size:11.5px;text-transform:uppercase;border:0}
+.cell{display:flex;flex-direction:column;gap:2px}
+.cell em{font-style:normal;font-size:11px;color:var(--mut)}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.mp h3{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between}
+.mp .lots{max-height:none}
+.lot.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.lot.part{background:var(--lime)}
+.legend{display:flex;gap:12px;font-size:12.5px;color:var(--mut);flex-wrap:wrap;margin:6px 0 10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+.empty{color:var(--mut);text-align:center;padding:26px 8px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1f2a17;color:#fff;padding:10px 16px;border-radius:10px;z-index:50;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.install{display:none;align-items:center;gap:10px;background:#fff8e6;border:1px solid #f1d48a;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.install.on{display:flex}.install span{flex:1}
+.hide{display:none!important}
+.mut{color:var(--mut);font-size:13px}
+.chart svg{width:100%;height:auto;display:block}
+.edit{background:#fff8e6;border:1px solid #f1d48a;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:14px;display:flex;gap:8px;align-items:center}
+.edit span{flex:1}
+td .lk{color:var(--pri);cursor:pointer;font-weight:600;background:none;border:0;font:inherit;padding:0}
+@media(max-width:520px){.row3{grid-template-columns:1fr 1fr}.parc{grid-template-columns:52px 1fr 1fr 1fr 1fr;font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>🌿 Aplicación de Herbicida · C2026</h1><span id="sync" title="Sincronizar">…</span></div>
+  <nav id="nav">
+    <button data-t="reg" class="on">Registrar</button>
+    <button data-t="av">Avance</button>
+    <button data-t="bd">Registros</button>
+    <button data-t="map">Mapa</button>
+  </nav>
+</header>
+<main>
+  <div class="install" id="inst"><span>📲 Instala la app en tu celular o PC para abrirla como aplicación.</span><button class="btn sm" id="instBtn">Instalar</button></div>
+
+  <!-- REGISTRAR -->
+  <section id="t-reg">
+    <div class="edit hide" id="editBox"><span>Editando registro</span><button class="btn sm alt" id="cancelEdit">Cancelar</button></div>
+    <div class="card">
+      <h2>Datos del día</h2>
+      <div class="row">
+        <div><label class="f">Fecha</label><input type="date" id="fFecha"></div>
+        <div><label class="f">Semana</label><input id="fSem" readonly></div>
+      </div>
+      <label class="f">Fundo</label><div class="chips" id="fFundo"></div>
+      <label class="f">Parcela</label><div class="chips" id="fParc"></div>
+      <div class="row">
+        <div><label class="f">Pasada</label><div class="chips" id="fPas"></div></div>
+        <div><label class="f">Recurso</label><div class="chips" id="fRec"></div></div>
+      </div>
+    </div>
+    <div class="card" id="lotCard">
+      <h2>Lotes aplicados <span class="mut" id="lotInfo"></span></h2>
+      <p class="mut" style="margin:0 0 8px">Opcional: toca los lotes y el área se suma sola. Verde claro = ya aplicado en esta pasada.</p>
+      <div class="lots" id="fLotes"></div>
+    </div>
+    <div class="card">
+      <h2>Ejecución</h2>
+      <div class="row3">
+        <div><label class="f">Ha ejecutadas</label><input type="number" inputmode="decimal" step="0.01" min="0" id="fHa"></div>
+        <div><label class="f">Horas (total)</label><input type="number" inputmode="decimal" step="0.1" min="0" id="fHoras" placeholder="jornales × 8"></div>
+        <div><label class="f">Nº cilindros</label><input type="number" inputmode="decimal" step="0.1" min="0" id="fCil"></div>
+      </div>
+      <label class="f">Observación</label><input id="fObs" placeholder="opcional">
+      <label class="f">Registrado por</label><input id="fUser" placeholder="tu nombre">
+    </div>
+    <div class="card">
+      <h2>Cálculo automático</h2>
+      <div class="calc" id="calc"></div>
+    </div>
+    <div class="bar"><button class="btn" id="save" style="flex:1">Guardar registro</button><button class="btn alt" id="clear">Limpiar</button></div>
+  </section>
+
+  <!-- AVANCE -->
+  <section id="t-av" class="hide">
+    <div class="card">
+      <div class="row3">
+        <div><label class="f">Fundo</label><select id="aFundo"></select></div>
+        <div><label class="f">Pasada</label><select id="aPas"></select></div>
+        <div><label class="f">Semana</label><select id="aSem"></select></div>
+      </div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card"><h2>Avance por parcela y pasada</h2><div class="fund" id="parcAv"></div></div>
+    <div class="card"><h2>Ha ejecutadas por semana</h2><div class="chart" id="chart"></div></div>
+    <div class="card"><h2>Ratios semanales</h2><div class="scroll"><table class="tbl" id="semTbl"></table></div></div>
+  </section>
+
+  <!-- REGISTROS -->
+  <section id="t-bd" class="hide">
+    <div class="card">
+      <div class="row3">
+        <div><label class="f">Fundo</label><select id="bFundo"></select></div>
+        <div><label class="f">Parcela</label><select id="bParc"></select></div>
+        <div><label class="f">Semana</label><select id="bSem"></select></div>
+      </div>
+      <div class="bar" style="margin-top:10px"><span class="mut" id="bCount" style="flex:1"></span><button class="btn sm alt" id="xls">⬇ Excel</button></div>
+    </div>
+    <div class="scroll"><table class="tbl" id="bdTbl"></table></div>
+  </section>
+
+  <!-- MAPA -->
+  <section id="t-map" class="hide">
+    <div class="card">
+      <div class="row">
+        <div><label class="f">Fundo</label><div class="chips" id="mFundo"></div></div>
+        <div><label class="f">Pasada</label><div class="chips" id="mPas"></div></div>
+      </div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Lote aplicado</span><span><i style="background:#fff"></i>Pendiente</span><span>Barra = % Ha ejecutadas de la parcela</span></div>
+    </div>
+    <div class="map" id="mapa"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="maestro.js"></script>
+<script>
+"use strict";
+const M = window.MAESTRO, API = window.HERBICIDA_API || "";
+const FUNDOS = ["Agromas", "Frusol2", "Mar Verde"];
+const PASADAS = ["1P", "2P", "3P", "4P"];
+const RECURSOS = ["MO", "MEC"];
+const LS = "herb.v1";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const n2 = (v, d = 2) => (v == null || v === "" || !isFinite(v)) ? "–" : Number(v).toLocaleString("es-PE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = v => (v == null || !isFinite(v)) ? "–" : Math.round(v * 100) + "%";
+const num = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+const parcelasDe = f => Object.keys(M.parcelas).filter(p => M.parcelas[p].f === f).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+const areaFundo = f => parcelasDe(f).reduce((s, p) => s + M.parcelas[p].ha, 0);
+
+function isoWeek(s) { const d = new Date(s + "T12:00:00"); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y) / 864e5 + 1) / 7); }
+const hoy = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const fmtF = s => { const d = new Date(s + "T12:00:00"); return d.toLocaleDateString("es-PE", { weekday: "short", day: "2-digit", month: "2-digit" }); };
+
+// ---------- cálculos (mismas fórmulas del Excel BD Data) ----------
+function calcula(r) {
+  const P = M.parcelas[r.parcela] || {};
+  const ha = num(r.haEjec), horas = num(r.horas), cil = num(r.cil);
+  const dosis = P.dosis || 1.5, umb = P.umb || 200, haPC = P.ha || 0;
+  const jor = horas / 8, litros = cil * dosis, vol = cil * umb;
+  const d = (a, b) => b ? a / b : "";
+  return Object.assign({}, r, {
+    anio: +String(r.fecha).slice(0, 4), semana: isoWeek(r.fecha), fundo: P.f || r.fundo,
+    haPC, jornales: jor, haJor: d(ha, jor), jorHa: d(jor, ha), dosis, litrosHa: d(litros, ha), litros,
+    cilJor: d(cil, jor), cilHa: d(cil, ha), umb, volTotal: vol, volHa: d(vol, ha), avance: d(ha, haPC)
+  });
+}
+
+// ---------- estado y sincronización ----------
+let S = { items: {}, queue: [], user: "" };
+try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || "{}")); } catch (e) {}
+const persist = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
+const lista = () => Object.values(S.items).sort((a, b) => (b.fecha + b.actualizado).localeCompare(a.fecha + a.actualizado));
+let syncing = false, lastErr = "";
+function setSync(t, c) { const e = $("sync"); e.textContent = t; e.style.background = c || "rgba(255,255,255,.15)"; }
+async function api(body) {
+  const r = await fetch(API, body ? { method: "POST", body: JSON.stringify(body) } : { cache: "no-store" });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || "Error"); return j;
+}
+async function sync() {
+  if (!API) { setSync("Solo local"); return; }
+  if (syncing) return; syncing = true; setSync("Sincronizando…");
+  try {
+    while (S.queue.length) { await api(S.queue[0]); S.queue.shift(); persist(); }
+    const j = await api();
+    const m = {}; j.items.forEach(it => { if (it.id) m[it.id] = it; });
+    S.items = m; persist(); lastErr = "";
+    setSync("✓ Sincronizado");
+    render();
+  } catch (e) {
+    lastErr = String(e.message || e);
+    setSync(S.queue.length ? `⏳ ${S.queue.length} pendiente(s)` : "Sin conexión", "rgba(197,90,17,.6)");
+  } finally { syncing = false; }
+}
+function guardaItem(it) { S.items[it.id] = it; S.queue.push({ action: "set", item: it }); persist(); render(); sync(); }
+function borraItem(id) { delete S.items[id]; S.queue.push({ action: "delete", id }); persist(); render(); sync(); }
+
+// ---------- UI helpers ----------
+function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2200); }
+function chips(el, opts, val, onPick, lab) {
+  el.innerHTML = opts.map(o => `<button type="button" class="chip${o === val ? " on" : ""}" data-v="${esc(o)}">${lab ? lab(o) : esc(o)}</button>`).join("");
+  el.onclick = e => { const b = e.target.closest(".chip"); if (b) onPick(b.dataset.v); };
+}
+function options(sel, opts, val, all) {
+  sel.innerHTML = (all ? `<option value="">${all}</option>` : "") + opts.map(o => `<option value="${esc(o)}"${String(o) === String(val) ? " selected" : ""}>${esc(o)}</option>`).join("");
+}
+
+// ---------- REGISTRAR ----------
+const F = { id: "", fecha: hoy(), fundo: "", parcela: "", pasada: "1P", recurso: "MO", lotes: [] };
+function lotesHechos(parc, pas, excepto) {
+  const s = new Set();
+  lista().forEach(r => { if (r.parcela === parc && r.pasada === pas && r.id !== excepto && r.lotes) String(r.lotes).split(",").forEach(l => l && s.add(l.trim())); });
+  return s;
+}
+function acumulado(parc, pas, excepto) { return lista().filter(r => r.parcela === parc && r.pasada === pas && r.id !== excepto).reduce((s, r) => s + num(r.haEjec), 0); }
+function renderForm() {
+  $("fFecha").value = F.fecha; $("fSem").value = F.fecha ? "Sem " + isoWeek(F.fecha) : "";
+  chips($("fFundo"), FUNDOS, F.fundo, v => { F.fundo = v; F.parcela = ""; F.lotes = []; renderForm(); }, f => `${f}<small>${n2(areaFundo(f), 0)} ha</small>`);
+  const ps = F.fundo ? parcelasDe(F.fundo) : [];
+  $("fParc").innerHTML = F.fundo ? "" : '<span class="mut">Elige un fundo</span>';
+  if (F.fundo) chips($("fParc"), ps, F.parcela, v => { F.parcela = v; F.lotes = []; renderForm(); }, p => `${p}<small>${n2(M.parcelas[p].ha)}</small>`);
+  chips($("fPas"), PASADAS, F.pasada, v => { F.pasada = v; renderForm(); });
+  chips($("fRec"), RECURSOS, F.recurso, v => { F.recurso = v; renderForm(); });
+  const L = F.parcela ? (M.lotes[F.parcela] || {}) : {};
+  const done = F.parcela ? lotesHechos(F.parcela, F.pasada, F.id) : new Set();
+  $("lotCard").classList.toggle("hide", !F.parcela);
+  const ks = Object.keys(L).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+  $("lotInfo").textContent = F.parcela ? `· ${ks.length} lotes · ${done.size} ya aplicados en ${F.pasada}` : "";
+  $("fLotes").innerHTML = ks.map(l => `<div class="lot${F.lotes.includes(l) ? " on" : done.has(l) ? " done" : ""}" data-l="${esc(l)}"><b>${esc(l)}</b>${n2(L[l])}</div>`).join("");
+  $("editBox").classList.toggle("hide", !F.id);
+  $("save").textContent = F.id ? "Guardar cambios" : "Guardar registro";
+  renderCalc();
+}
+$("fLotes").onclick = e => {
+  const d = e.target.closest(".lot"); if (!d) return;
+  const l = d.dataset.l, i = F.lotes.indexOf(l);
+  if (i >= 0) F.lotes.splice(i, 1); else F.lotes.push(l);
+  const L = M.lotes[F.parcela] || {};
+  $("fHa").value = F.lotes.length ? +F.lotes.reduce((s, x) => s + (L[x] || 0), 0).toFixed(2) : "";
+  renderForm();
+};
+function leeForm() {
+  return { id: F.id, fecha: $("fFecha").value, fundo: F.fundo, parcela: F.parcela, pasada: F.pasada, recurso: F.recurso,
+    haEjec: num($("fHa").value), horas: num($("fHoras").value), cil: num($("fCil").value),
+    lotes: F.lotes.slice().sort((a, b) => a.localeCompare(b, "es", { numeric: true })).join(","), obs: $("fObs").value.trim(), usuario: $("fUser").value.trim() };
+}
+function renderCalc() {
+  const r = leeForm();
+  if (!r.parcela) { $("calc").innerHTML = '<div class="mut">Elige fundo y parcela.</div>'; return; }
+  const c = calcula(r), acc = acumulado(r.parcela, r.pasada, r.id) + r.haEjec;
+  const k = (l, v, h) => `<div class="kv${h ? " hot" : ""}"><span>${l}</span><b>${v}</b></div>`;
+  $("calc").innerHTML = k("Ha parcela", n2(c.haPC)) + k("Jornales", n2(c.jornales)) + k("Ha / jornal", n2(c.haJor)) + k("Jornal / ha", n2(c.jorHa)) +
+    k("Litros día", n2(c.litros), 1) + k("Litros / ha", n2(c.litrosHa)) + k("Volumen total", n2(c.volTotal, 0)) + k("Volumen / ha", n2(c.volHa, 0)) +
+    k("Cilindro / jornal", n2(c.cilJor)) + k("Cilindro / ha", n2(c.cilHa)) + k("% avance del día", pct(c.avance)) + k(`Acumulado ${r.pasada}`, `${n2(acc)} ha · ${pct(acc / c.haPC)}`);
+}
+["fHa", "fHoras", "fCil"].forEach(i => $(i).addEventListener("input", renderCalc));
+$("fFecha").addEventListener("change", () => { F.fecha = $("fFecha").value; renderForm(); });
+function limpia(keep) {
+  Object.assign(F, { id: "", lotes: [] }); if (!keep) Object.assign(F, { fecha: hoy(), fundo: "", parcela: "" });
+  ["fHa", "fHoras", "fCil", "fObs"].forEach(i => $(i).value = ""); renderForm();
+}
+$("clear").onclick = () => limpia(false);
+$("cancelEdit").onclick = () => limpia(false);
+$("save").onclick = () => {
+  const r = leeForm();
+  if (!r.fecha) return toast("Falta la fecha");
+  if (!r.parcela) return toast("Elige fundo y parcela");
+  if (!(r.haEjec > 0)) return toast("Ingresa las Ha ejecutadas");
+  if (!(r.horas > 0)) return toast("Ingresa las horas");
+  const c = calcula(r), acc = acumulado(r.parcela, r.pasada, r.id) + r.haEjec;
+  if (acc > c.haPC * 1.05 && !confirm(`El acumulado de ${r.parcela} en ${r.pasada} quedaría en ${n2(acc)} ha (parcela: ${n2(c.haPC)} ha). ¿Guardar igual?`)) return;
+  S.user = r.usuario; c.id = r.id || "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  c.actualizado = new Date().toISOString();
+  guardaItem(c);
+  toast(F.id ? "Cambios guardados" : "Registro guardado ✓");
+  limpia(true);
+};
+function editar(id) {
+  const r = S.items[id]; if (!r) return;
+  Object.assign(F, { id, fecha: r.fecha, fundo: r.fundo, parcela: r.parcela, pasada: r.pasada, recurso: r.recurso || "MO", lotes: r.lotes ? String(r.lotes).split(",").filter(Boolean) : [] });
+  $("fHa").value = r.haEjec; $("fHoras").value = r.horas; $("fCil").value = r.cil; $("fObs").value = r.obs || ""; $("fUser").value = r.usuario || S.user;
+  tab("reg"); renderForm(); scrollTo(0, 0);
+}
+
+// ---------- AVANCE ----------
+function filtra(f, pas, sem, parc) { return lista().filter(r => (!f || r.fundo === f) && (!pas || r.pasada === pas) && (!sem || String(r.semana) === String(sem)) && (!parc || r.parcela === parc)); }
+function sum(a, k) { return a.reduce((s, r) => s + num(r[k]), 0); }
+function semanas(a) { return [...new Set(a.map(r => +r.semana))].sort((x, y) => x - y); }
+function renderAvance() {
+  const f = $("aFundo").value, pas = $("aPas").value, sem = $("aSem").value;
+  const all = lista();
+  options($("aSem"), semanas(all).reverse(), sem, "Todas");
+  const R = filtra(f, pas, sem);
+  const ha = sum(R, "haEjec"), jor = sum(R, "jornales"), cil = sum(R, "cil"), vol = sum(R, "volTotal"), lit = sum(R, "litros");
+  const area = f ? areaFundo(f) : FUNDOS.reduce((s, x) => s + areaFundo(x), 0);
+  const k = (l, v, s) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${s || ""}</small></div>`;
+  $("kpis").innerHTML = k("Ha ejecutadas", n2(ha), `${R.length} registros`) + k("Jornales", n2(jor, 1), "horas ÷ 8") + k("Ha / jornal", n2(jor ? ha / jor : null), `Jor/ha ${n2(ha ? jor / ha : null)}`) +
+    k("Volumen / ha", n2(ha ? vol / ha : null, 0), `${n2(vol, 0)} L mezcla`) + k("Litros prod. / ha", n2(ha ? lit / ha : null), `${n2(cil, 1)} cilindros`) + k("Área fundo", n2(area), f || "3 fundos");
+  // por parcela
+  const fs = f ? [f] : FUNDOS, ps = pas ? [pas] : PASADAS;
+  const RA = filtra("", "", sem);
+  $("parcAv").innerHTML = fs.map(fu => {
+    const rows = parcelasDe(fu).map(p => {
+      const P = M.parcelas[p];
+      return `<div class="parc"><b>${p}</b>` + PASADAS.map(x => {
+        if (!ps.includes(x)) return "<span></span>";
+        const h = RA.filter(r => r.parcela === p && r.pasada === x).reduce((s, r) => s + num(r.haEjec), 0), v = h / P.ha;
+        return `<div class="cell"><div class="prog${v >= .99 ? " full" : ""}"><i style="width:${Math.min(100, v * 100)}%"></i></div><em>${h ? pct(v) + " · " + n2(h, 1) : "–"}</em></div>`;
+      }).join("") + "</div>";
+    }).join("");
+    const tot = PASADAS.map(x => ps.includes(x) ? `<span>${x} ${pct(RA.filter(r => r.fundo === fu && r.pasada === x).reduce((s, r) => s + num(r.haEjec), 0) / areaFundo(fu))}</span>` : "<span></span>").join("");
+    return `<div><h3 style="margin:4px 0 6px;font-size:14px">${fu} <span class="mut">· ${n2(areaFundo(fu))} ha</span></h3><div class="parc h"><span>Parc.</span>${tot}</div>${rows}</div>`;
+  }).join("");
+  // gráfico semanal
+  const RS = filtra(f, pas, "");
+  const ws = semanas(RS).slice(-20);
+  if (!ws.length) { $("chart").innerHTML = '<div class="empty">Sin datos</div>'; $("semTbl").innerHTML = ""; return; }
+  const cols = { "Agromas": "#4f6f2a", "Frusol2": "#c55a11", "Mar Verde": "#2f7f9e" };
+  const data = ws.map(w => fs.map(fu => RS.filter(r => +r.semana === w && r.fundo === fu).reduce((s, r) => s + num(r.haEjec), 0)));
+  const max = Math.max(...data.map(d => d.reduce((a, b) => a + b, 0)), 1);
+  const W = 640, H = 220, pl = 34, pb = 26, bw = (W - pl - 6) / ws.length;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ha por semana">`;
+  for (let i = 0; i <= 4; i++) { const y = H - pb - (H - pb - 10) * i / 4; svg += `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#e1e6d8"/><text x="${pl - 4}" y="${y + 4}" font-size="10" text-anchor="end" fill="#66705c">${Math.round(max * i / 4)}</text>`; }
+  ws.forEach((w, i) => {
+    let y = H - pb; const x = pl + i * bw + bw * .15;
+    data[i].forEach((v, j) => { const h = (H - pb - 10) * v / max; y -= h; if (h > 0) svg += `<rect x="${x}" y="${y}" width="${bw * .7}" height="${h}" fill="${cols[fs[j]]}" rx="2"><title>Sem ${w} · ${fs[j]}: ${n2(v)} ha</title></rect>`; });
+    svg += `<text x="${x + bw * .35}" y="${H - 9}" font-size="10" text-anchor="middle" fill="#66705c">${w}</text>`;
+  });
+  svg += "</svg>";
+  $("chart").innerHTML = svg + `<div class="legend">${fs.map(x => `<span><i style="background:${cols[x]}"></i>${x}</span>`).join("")}</div>`;
+  // tabla ratios semanales
+  const rowsT = [];
+  ws.slice().reverse().forEach(w => fs.forEach(fu => {
+    const a = RS.filter(r => +r.semana === w && r.fundo === fu); if (!a.length) return;
+    const h = sum(a, "haEjec"), j = sum(a, "jornales");
+    rowsT.push(`<tr><td>Sem ${w}</td><td style="text-align:left">${fu}</td><td>${n2(h)}</td><td>${n2(j, 1)}</td><td class="hl">${n2(h / j)}</td><td>${n2(j / h)}</td><td>${n2(sum(a, "volTotal") / h, 0)}</td><td>${n2(sum(a, "litros") / h)}</td></tr>`);
+  }));
+  $("semTbl").innerHTML = `<thead><tr><th>Semana</th><th style="text-align:left">Fundo</th><th>Ha ejec</th><th>Jornales</th><th>Ha/Jor</th><th>Jor/Ha</th><th>Vol/Ha</th><th>L/Ha</th></tr></thead><tbody>${rowsT.join("")}</tbody>`;
+}
+["aFundo", "aPas", "aSem"].forEach(i => $(i).addEventListener("change", renderAvance));
+
+// ---------- REGISTROS ----------
+function renderBD() {
+  const f = $("bFundo").value, p = $("bParc").value, w = $("bSem").value;
+  options($("bParc"), f ? parcelasDe(f) : Object.keys(M.parcelas).sort((a, b) => a.localeCompare(b, "es", { numeric: true })), p, "Todas");
+  options($("bSem"), semanas(lista()).reverse(), w, "Todas");
+  const R = filtra(f, "", $("bSem").value, $("bParc").value);
+  $("bCount").textContent = `${R.length} registros · ${n2(sum(R, "haEjec"))} ha`;
+  if (!R.length) { $("bdTbl").innerHTML = '<tbody><tr><td class="empty">Sin registros</td></tr></tbody>'; return; }
+  $("bdTbl").innerHTML = `<thead><tr><th>Fecha</th><th>Sem</th><th style="text-align:left">Fundo</th><th>Pas.</th><th>Parcela</th><th>Ha PC</th><th>Ha Ejec</th><th>Horas</th><th>Jor.</th><th>Ha/Jor</th><th>Jor/Ha</th><th>Cil.</th><th>L/Ha</th><th>Litros</th><th>Vol/Ha</th><th>% Av.</th><th></th></tr></thead><tbody>` +
+    R.map(r => `<tr><td>${fmtF(r.fecha)}</td><td>${r.semana}</td><td style="text-align:left">${esc(r.fundo)}</td><td>${esc(r.pasada)}</td><td>${esc(r.parcela)}</td><td>${n2(r.haPC)}</td><td>${n2(r.haEjec)}</td><td>${n2(r.horas, 1)}</td><td>${n2(r.jornales, 1)}</td><td>${n2(r.haJor)}</td><td>${n2(r.jorHa)}</td><td>${n2(r.cil, 1)}</td><td>${n2(r.litrosHa)}</td><td class="hl">${n2(r.litros, 0)}</td><td>${n2(r.volHa, 0)}</td><td>${pct(r.avance)}</td><td><button class="lk" data-e="${esc(r.id)}">Editar</button> · <button class="lk" style="color:var(--bad)" data-d="${esc(r.id)}">Borrar</button></td></tr>`).join("") + "</tbody>";
+}
+$("bdTbl").onclick = e => {
+  const ed = e.target.dataset.e, de = e.target.dataset.d;
+  if (ed) editar(ed);
+  if (de) { const r = S.items[de]; if (r && confirm(`¿Borrar el registro de ${r.parcela} (${fmtF(r.fecha)}, ${n2(r.haEjec)} ha)?`)) { borraItem(de); toast("Registro borrado"); } }
+};
+["bFundo", "bParc", "bSem"].forEach(i => $(i).addEventListener("change", renderBD));
+$("xls").onclick = async () => {
+  const f = $("bFundo").value, R = filtra(f, "", $("bSem").value, $("bParc").value).slice().reverse();
+  if (!window.ExcelJS) { await new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }).catch(() => toast("No se pudo cargar Excel")); }
+  if (!window.ExcelJS) return;
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("BD Data");
+  const C = [["Fecha", "fecha", 12], ["Año", "anio", 7], ["Semana", "semana", 8], ["Fundo", "fundo", 11], ["Recurso", "recurso", 9], ["Pasadas", "pasada", 9], ["Parcela", "parcela", 9], ["Ha PC", "haPC", 9], ["Ha Ejec", "haEjec", 9], ["Horas", "horas", 8], ["Jornales", "jornales", 9], ["Ha.Jornales Ejecutados", "haJor", 11], ["Jornales.Ha Ejecutados", "jorHa", 11], ["Dosis Cilindro", "dosis", 9], ["Nº Cilindros", "cil", 9], ["Litros Ha", "litrosHa", 9], ["Litros Dia", "litros", 9], ["Cilindro Jornal", "cilJor", 9], ["Cilindro Ha", "cilHa", 9], ["Umb Cilindro", "umb", 9], ["Volumen Total", "volTotal", 10], ["Volumen Ha EJEC", "volHa", 10], ["% Avance Parcela", "avance", 10], ["Lotes", "lotes", 24], ["Observación", "obs", 20], ["Registrado por", "usuario", 14]];
+  ws.columns = C.map(c => ({ header: c[0], key: c[1], width: c[2] }));
+  R.forEach(r => { const o = {}; C.forEach(c => o[c[1]] = c[1] === "fecha" ? new Date(r.fecha + "T12:00:00") : (r[c[1]] === "" ? null : r[c[1]])); ws.addRow(o); });
+  ws.getRow(1).eachCell(c => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4F6F2A" } }; c.alignment = { wrapText: true, vertical: "middle" }; });
+  ws.getColumn("fecha").numFmt = "ddd dd/mm"; ws.getColumn("avance").numFmt = "0%";
+  ["haPC", "haEjec", "haJor", "jorHa", "litrosHa", "cilJor", "cilHa", "dosis", "jornales"].forEach(k => ws.getColumn(k).numFmt = "0.00");
+  ["volTotal", "volHa"].forEach(k => ws.getColumn(k).numFmt = "0");
+  ws.views = [{ state: "frozen", ySplit: 1 }]; ws.autoFilter = { from: "A1", to: { row: 1, column: C.length } };
+  const buf = await wb.xlsx.writeBuffer();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  a.download = `Aplicacion Herbicida ${f || "3 fundos"} ${hoy()}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
+
+// ---------- MAPA ----------
+const MP = { fundo: "Agromas", pasada: "1P" };
+function renderMapa() {
+  chips($("mFundo"), FUNDOS, MP.fundo, v => { MP.fundo = v; renderMapa(); });
+  chips($("mPas"), PASADAS, MP.pasada, v => { MP.pasada = v; renderMapa(); });
+  $("mapa").innerHTML = parcelasDe(MP.fundo).map(p => {
+    const P = M.parcelas[p], L = M.lotes[p] || {}, done = lotesHechos(p, MP.pasada, "");
+    const h = acumulado(p, MP.pasada, ""), v = h / P.ha;
+    const ks = Object.keys(L).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+    return `<div class="card mp"><h3><span>${p} <span class="mut">${n2(P.ha)} ha</span></span><span>${pct(v)}</span></h3><div class="prog${v >= .99 ? " full" : ""}" style="margin-bottom:8px"><i style="width:${Math.min(100, v * 100)}%"></i></div>` +
+      `<div class="lots">${ks.map(l => `<div class="lot${done.has(l) ? " ok" : ""}"><b>${esc(l)}</b>${n2(L[l])}</div>`).join("")}</div><div class="mut" style="margin-top:6px">${n2(h)} ha ejecutadas en ${MP.pasada} · ${done.size}/${ks.length} lotes marcados</div></div>`;
+  }).join("");
+}
+
+// ---------- navegación ----------
+let T = "reg";
+function tab(t) { T = t; document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); ["reg", "av", "bd", "map"].forEach(x => $("t-" + x).classList.toggle("hide", x !== t)); render(); }
+$("nav").onclick = e => { const b = e.target.closest("button"); if (b) tab(b.dataset.t); };
+function render() { if (T === "reg") renderForm(); if (T === "av") renderAvance(); if (T === "bd") renderBD(); if (T === "map") renderMapa(); }
+options($("aFundo"), FUNDOS, "", "Todos"); options($("aPas"), PASADAS, "", "Todas"); options($("bFundo"), FUNDOS, "", "Todos");
+$("fUser").value = S.user || "";
+$("sync").onclick = () => { if (lastErr) toast(lastErr); sync(); };
+render();
+sync();
+setInterval(sync, 60000);
+addEventListener("online", sync);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+
+// ---------- instalación (PWA) ----------
+let deferred = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; if (!standalone) $("inst").classList.add("on"); });
+$("instBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("inst").classList.remove("on"); };
+if (!standalone && /iphone|ipad/i.test(navigator.userAgent)) { $("inst").classList.add("on"); $("inst").querySelector("span").textContent = "📲 En iPhone: toca Compartir → \"Agregar a inicio\"."; $("instBtn").classList.add("hide"); }
+</script>
+</body>
+</html>
