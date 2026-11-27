@@ -74,6 +74,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);border-colo
 .mp .lots{max-height:none}
 .lot.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
 .lot.part{background:var(--lime)}
+.mapbox{padding:10px}
+.mapbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}.mapbar span:first-child{flex:1}
+.zoom{display:flex;gap:6px}.zoom .btn{min-width:38px;font-size:18px;padding:4px 10px}
+.mapwrap{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
+#mapSvg svg{display:block;width:100%;height:auto}
+#mapSvg text{pointer-events:none;user-select:none}
+#mapSvg path:not(.lt){pointer-events:none}
+#mapSvg .lt{cursor:pointer;transition:fill .2s}
+#mapSvg .lt.sel{fill:#ffd23f!important;stroke:#c55a11!important;stroke-width:2.5!important}
+.selbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:15;display:flex;gap:8px;align-items:center;background:#1f2a17;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.selbar span{flex:1;font-size:14px}
 .legend{display:flex;gap:12px;font-size:12.5px;color:var(--mut);flex-wrap:wrap;margin:6px 0 10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
 .empty{color:var(--mut);text-align:center;padding:26px 8px}
@@ -176,9 +187,15 @@ td .lk{color:var(--pri);cursor:pointer;font-weight:600;background:none;border:0;
         <div><label class="f">Fundo</label><div class="chips" id="mFundo"></div></div>
         <div><label class="f">Pasada</label><div class="chips" id="mPas"></div></div>
       </div>
-      <div class="legend"><span><i style="background:var(--ok)"></i>Lote aplicado</span><span><i style="background:#fff"></i>Pendiente</span><span>Barra = % Ha ejecutadas de la parcela</span></div>
+      <div class="legend" id="mLeg"></div>
+      <p class="mut" style="margin:0">Toca los lotes para seleccionarlos y luego <b>Registrar aplicación</b>: al guardar, el mapa se pinta solo con el color de la pasada.</p>
     </div>
-    <div class="map" id="mapa"></div>
+    <div class="card mapbox">
+      <div class="mapbar"><span id="mInfo" class="mut">Cargando mapa…</span><span class="zoom"><button class="btn sm alt" id="zOut">−</button><button class="btn sm alt" id="zIn">+</button></span></div>
+      <div class="mapwrap" id="mapWrap"><div id="mapSvg"></div></div>
+    </div>
+    <div class="selbar hide" id="selBar"><span id="selTxt"></span><button class="btn sm alt" id="selClr">Quitar</button><button class="btn sm" id="selReg">Registrar aplicación</button></div>
+    <div class="card"><h2>Avance por parcela <span class="mut" id="mPasLbl"></span></h2><div class="map" id="mapa"></div></div>
   </section>
 </main>
 <div class="toast" id="toast"></div>
@@ -276,7 +293,7 @@ function renderForm() {
   const L = F.parcela ? (M.lotes[F.parcela] || {}) : {};
   const done = F.parcela ? lotesHechos(F.parcela, F.pasada, F.id) : new Set();
   $("lotCard").classList.toggle("hide", !F.parcela);
-  const ks = Object.keys(L).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+  const ks = Object.keys(L).filter(l => /^L/.test(l)).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
   $("lotInfo").textContent = F.parcela ? `· ${ks.length} lotes · ${done.size} ya aplicados en ${F.pasada}` : "";
   $("fLotes").innerHTML = ks.map(l => `<div class="lot${F.lotes.includes(l) ? " on" : done.has(l) ? " done" : ""}" data-l="${esc(l)}"><b>${esc(l)}</b>${n2(L[l])}</div>`).join("");
   $("editBox").classList.toggle("hide", !F.id);
@@ -427,19 +444,95 @@ $("xls").onclick = async () => {
 };
 
 // ---------- MAPA ----------
-const MP = { fundo: "Agromas", pasada: "1P" };
+const PCOL = { "1P": "#ccff66", "2P": "#8fd14f", "3P": "#4f8f23", "4P": "#24520f" };
+const MP = { fundo: "Agromas", pasada: "Todas", zoom: 1, sel: new Set(), mapas: null, cargando: false };
+const lot2parc = {}; Object.entries(M.lotes).forEach(([p, ls]) => Object.keys(ls).forEach(l => { if (/^L/.test(l)) lot2parc[l] = p; }));
+try { MP.mapas = JSON.parse(localStorage.getItem("herb.mapas") || "null"); } catch (e) {}
+async function cargaMapas(forzar) {
+  if (MP.cargando || !API || (MP.mapas && !forzar)) return;
+  MP.cargando = true;
+  try {
+    const j = await (await fetch(API + "?action=mapas", { cache: "no-store" })).json();
+    if (j.ok && j.mapas && Object.keys(j.mapas).length) { MP.mapas = j.mapas; try { localStorage.setItem("herb.mapas", JSON.stringify(j.mapas)); } catch (e) {} MP.svgF = ""; if (T === "map") renderMapa(); }
+  } catch (e) {} finally { MP.cargando = false; }
+}
+function estadoLotes() {  // lote -> { "1P": [fechas] ... }
+  const st = {};
+  lista().forEach(r => { if (r.lotes) String(r.lotes).split(",").forEach(l => { l = l.trim(); if (!l) return; (st[l] = st[l] || {}); (st[l][r.pasada] = st[l][r.pasada] || []).push(r.fecha); }); });
+  return st;
+}
+function colorLote(e) {
+  if (!e) return null;
+  if (MP.pasada === "Todas") { const p = PASADAS.filter(x => e[x]).pop(); return p ? PCOL[p] : null; }
+  return e[MP.pasada] ? PCOL[MP.pasada] : null;
+}
+function pintaMapa() {
+  const svg = $("mapSvg").querySelector("svg"); if (!svg) return;
+  const st = estadoLotes();
+  let hechos = 0, tot = 0;
+  svg.querySelectorAll(".lt").forEach(p => {
+    const l = p.dataset.lot, c = colorLote(st[l]), celda = p.dataset.cell === "1";
+    tot++; if (c) hechos++;
+    p.style.fill = c || "#ffffff";
+    if (celda) p.style.stroke = c || "#ffffff";
+    p.classList.toggle("sel", MP.sel.has(l));
+  });
+  $("mInfo").textContent = `${MP.fundo} · ${MP.pasada === "Todas" ? "todas las pasadas" : MP.pasada}: ${hechos} de ${tot} lotes aplicados`;
+}
 function renderMapa() {
-  chips($("mFundo"), FUNDOS, MP.fundo, v => { MP.fundo = v; renderMapa(); });
-  chips($("mPas"), PASADAS, MP.pasada, v => { MP.pasada = v; renderMapa(); });
+  chips($("mFundo"), FUNDOS, MP.fundo, v => { MP.fundo = v; MP.sel.clear(); renderMapa(); });
+  chips($("mPas"), ["Todas"].concat(PASADAS), MP.pasada, v => { MP.pasada = v; renderMapa(); });
+  $("mLeg").innerHTML = PASADAS.map(p => `<span><i style="background:${PCOL[p]}"></i>${p}</span>`).join("") + '<span><i style="background:#fff"></i>Pendiente</span><span><i style="background:#ffd23f"></i>Seleccionado</span>';
+  if (!MP.mapas) { $("mInfo").textContent = API ? "Cargando mapa…" : "Mapa no disponible sin conexión"; cargaMapas(); }
+  else if (MP.svgF !== MP.fundo) {
+    const s = MP.mapas[MP.fundo] || "";
+    $("mapSvg").innerHTML = s;
+    const svg = $("mapSvg").querySelector("svg");
+    if (svg) svg.querySelectorAll(".lt").forEach(p => { if (p.getAttribute("stroke") === "#fff") p.dataset.cell = "1"; });
+    MP.svgF = MP.fundo; aplicaZoom();
+  }
+  pintaMapa(); renderSel();
+  $("mPasLbl").textContent = MP.pasada === "Todas" ? "" : "· " + MP.pasada;
+  const pasBar = MP.pasada === "Todas" ? null : MP.pasada;
   $("mapa").innerHTML = parcelasDe(MP.fundo).map(p => {
-    const P = M.parcelas[p], L = M.lotes[p] || {}, done = lotesHechos(p, MP.pasada, "");
-    const h = acumulado(p, MP.pasada, ""), v = h / P.ha;
-    const ks = Object.keys(L).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
-    return `<div class="card mp"><h3><span>${p} <span class="mut">${n2(P.ha)} ha</span></span><span>${pct(v)}</span></h3><div class="prog${v >= .99 ? " full" : ""}" style="margin-bottom:8px"><i style="width:${Math.min(100, v * 100)}%"></i></div>` +
-      `<div class="lots">${ks.map(l => `<div class="lot${done.has(l) ? " ok" : ""}"><b>${esc(l)}</b>${n2(L[l])}</div>`).join("")}</div><div class="mut" style="margin-top:6px">${n2(h)} ha ejecutadas en ${MP.pasada} · ${done.size}/${ks.length} lotes marcados</div></div>`;
+    const P = M.parcelas[p];
+    const cells = PASADAS.filter(x => !pasBar || x === pasBar).map(x => { const h = acumulado(p, x, ""), v = h / P.ha; return `<div class="cell"><div class="prog${v >= .99 ? " full" : ""}"><i style="width:${Math.min(100, v * 100)}%;background:${PCOL[x]}"></i></div><em>${x} ${pct(v)}</em></div>`; }).join("");
+    return `<div class="mp"><h3><span>${p} <span class="mut">${n2(P.ha)} ha</span></span></h3><div style="display:grid;grid-template-columns:repeat(${pasBar ? 1 : 4},1fr);gap:6px">${cells}</div></div>`;
   }).join("");
 }
-
+function aplicaZoom() { const s = $("mapSvg").querySelector("svg"); if (s) s.style.width = (MP.zoom * 100) + "%"; }
+$("zIn").onclick = () => { MP.zoom = Math.min(6, MP.zoom * 1.5); aplicaZoom(); };
+$("zOut").onclick = () => { MP.zoom = Math.max(1, MP.zoom / 1.5); aplicaZoom(); };
+$("mapSvg").addEventListener("click", e => {
+  const p = e.target.closest(".lt"); if (!p) return;
+  const l = p.dataset.lot;
+  if (MP.sel.has(l)) MP.sel.delete(l); else MP.sel.add(l);
+  p.classList.toggle("sel", MP.sel.has(l));
+  const e2 = estadoLotes()[l] || {}, par = lot2parc[l], ha = par ? M.lotes[par][l] : null;
+  const hist = PASADAS.filter(x => e2[x]).map(x => `${x} ${e2[x].map(fmtF).join(", ")}`).join(" · ");
+  $("mInfo").textContent = `${l} · ${par || "?"} · ${n2(ha)} ha · ${hist || "sin aplicación registrada"}`;
+  renderSel();
+});
+function renderSel() {
+  const ls = [...MP.sel], ha = ls.reduce((s, l) => s + ((M.lotes[lot2parc[l]] || {})[l] || 0), 0);
+  $("selBar").classList.toggle("hide", !ls.length);
+  const ps = [...new Set(ls.map(l => lot2parc[l]))];
+  $("selTxt").textContent = `${ls.length} lote(s) · ${n2(ha)} ha · ${ps.join(", ")}`;
+}
+$("selClr").onclick = () => { MP.sel.clear(); pintaMapa(); renderSel(); };
+$("selReg").onclick = () => {
+  const ls = [...MP.sel]; if (!ls.length) return;
+  const ps = [...new Set(ls.map(l => lot2parc[l]))];
+  const p = ps[0], mis = ls.filter(l => lot2parc[l] === p);
+  let pas = MP.pasada;
+  if (pas === "Todas") { const st = estadoLotes(); const max = Math.max(0, ...mis.map(l => PASADAS.filter(x => (st[l] || {})[x]).length)); pas = PASADAS[Math.min(3, max)]; }
+  limpia(false);
+  Object.assign(F, { fundo: MP.fundo, parcela: p, pasada: pas, lotes: mis });
+  $("fHa").value = +mis.reduce((s, l) => s + (M.lotes[p][l] || 0), 0).toFixed(2);
+  mis.forEach(l => MP.sel.delete(l));
+  tab("reg"); scrollTo(0, 0);
+  toast(ps.length > 1 ? `Registrando ${p}. Luego registra ${ps.slice(1).join(", ")} (un registro por parcela).` : `Completa horas y cilindros de ${p} (${pas})`);
+};
 // ---------- navegación ----------
 let T = "reg";
 function tab(t) { T = t; document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); ["reg", "av", "bd", "map"].forEach(x => $("t-" + x).classList.toggle("hide", x !== t)); render(); }
@@ -450,6 +543,7 @@ $("fUser").value = S.user || "";
 $("sync").onclick = () => { if (lastErr) toast(lastErr); sync(); };
 render();
 sync();
+cargaMapas();
 setInterval(sync, 60000);
 addEventListener("online", sync);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
