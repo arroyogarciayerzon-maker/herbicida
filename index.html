@@ -1,9 +1,28 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Labores Palto</title><meta http-equiv="refresh" content="0; url=https://arroyogarciayerzon-maker.github.io/labores/">
-<style>body{font:16px system-ui,sans-serif;background:#eef1e8;color:#1f2a17;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;text-align:center}a{color:#4f6f2a;font-weight:700}</style>
-</head><body><div><h2>🌿 La app de Herbicida ahora es parte de <b>Labores Palto</b></h2>
-<p>Te estamos llevando… Si no pasa nada, entra aquí:<br><a href="https://arroyogarciayerzon-maker.github.io/labores/">arroyogarciayerzon-maker.github.io/labores</a></p>
-<p style="color:#66705c;font-size:14px">Instala la nueva app desde ese enlace.</p></div>
-<script>try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister()))}catch(e){}
-location.replace("https://arroyogarciayerzon-maker.github.io/labores/");</script></body></html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aplicación Herbicida</title><meta name="theme-color" content="#3d5a1e">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>body{margin:0;background:#eef1e8;font:16px system-ui,sans-serif;color:#1f2a17;display:grid;place-items:center;min-height:100vh}</style>
+</head><body><div id="msg">🌿 Cargando Aplicación Herbicida…</div>
+<script>
+// App solo de Herbicida: usa el mismo motor y los mismos datos de Labores Palto, fijado en la actividad Herbicida.
+(async () => {
+  const K = "herbsolo.html";
+  let h = null;
+  try { h = await (await fetch("/labores/index.html", { cache: "no-store" })).text(); try { localStorage.setItem(K, h); } catch (e) {} }
+  catch (e) { try { h = localStorage.getItem(K); } catch (e2) {} }
+  if (!h || h.indexOf("ACTS") < 0) { document.getElementById("msg").textContent = "Sin conexión. Abre la app una vez con internet."; return; }
+  h = h.replace("<head>", '<head><base href="/labores/">')
+    .replace('href="manifest.webmanifest"', 'href="/herbicida/manifest.webmanifest"')
+    .replace('href="favicon.png"', 'href="/herbicida/favicon.png"')
+    .replace('href="apple-touch-icon.png"', 'href="/herbicida/apple-touch-icon.png"')
+    .replace(/<title>[^<]*<\/title>/, "<title>Aplicación Herbicida</title>")
+    .replace('content="Labores"', 'content="Herbicida"')
+    .replace("</style>", '#actSel{display:none!important}nav button[data-t="res"]{display:none!important}.top h1{display:block!important;flex:1}</style>')
+    .replace("🌿 Labores Palto</h1>", "🌿 Aplicación Herbicida · C2026</h1>")
+    .replace('const LS = "lab.v1"', 'const LS = "herbsolo.v1"')
+    .replace("let A = ACTS[0];", "ACTS.splice(1); let A = ACTS[0];")
+    .replace('register("sw.js")', 'register("/herbicida/sw.js", { scope: "/herbicida/" })');
+  document.open(); document.write(h); document.close();
+})();
+</script></body></html>
