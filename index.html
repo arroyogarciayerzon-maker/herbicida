@@ -1,28 +1,27 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Aplicación Herbicida</title><meta name="theme-color" content="#3d5a1e">
+<title>Aplicación de Herbicida · Palto</title><meta name="theme-color" content="#2f5a1c">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>body{margin:0;background:#eef1e8;font:16px system-ui,sans-serif;color:#1f2a17;display:grid;place-items:center;min-height:100vh}</style>
-</head><body><div id="msg">🌿 Cargando Aplicación Herbicida…</div>
+<style>body{margin:0;background:#f3f6ee;font:16px system-ui,sans-serif;color:#1f2a17;display:grid;place-items:center;min-height:100vh;text-align:center}
+.l img{width:84px;height:84px;animation:p 1.2s ease-in-out infinite}@keyframes p{50%{transform:scale(.9)}}#msg{margin-top:12px;color:#4b5b3c}</style>
+</head><body><div class="l"><img src="icon-192.png" alt=""><div id="msg">Cargando Aplicación de Herbicida…</div></div>
 <script>
-// App solo de Herbicida: usa el mismo motor y los mismos datos de Labores Palto, fijado en la actividad Herbicida.
-(async () => {
-  const K = "herbsolo.html";
-  let h = null;
-  try { h = await (await fetch("/labores/index.html", { cache: "no-store" })).text(); try { localStorage.setItem(K, h); } catch (e) {} }
-  catch (e) { try { h = localStorage.getItem(K); } catch (e2) {} }
-  if (!h || h.indexOf("ACTS") < 0) { document.getElementById("msg").textContent = "Sin conexión. Abre la app una vez con internet."; return; }
-  h = h.replace("<head>", '<head><base href="/labores/">')
-    .replace('href="manifest.webmanifest"', 'href="/herbicida/manifest.webmanifest"')
-    .replace('href="favicon.png"', 'href="/herbicida/favicon.png"')
-    .replace('href="apple-touch-icon.png"', 'href="/herbicida/apple-touch-icon.png"')
-    .replace(/<title>[^<]*<\/title>/, "<title>Aplicación Herbicida</title>")
-    .replace('content="Labores"', 'content="Herbicida"')
-    .replace("</style>", '#actSel{display:none!important}nav button[data-t="res"]{display:none!important}.top h1{display:block!important;flex:1}</style>')
-    .replace("🌿 Labores Palto</h1>", "🌿 Aplicación Herbicida · C2026</h1>")
-    .replace('const LS = "lab.v1"', 'const LS = "herbsolo.v1"')
-    .replace("let A = ACTS[0];", "ACTS.splice(1); let A = ACTS[0];")
-    .replace('register("sw.js")', 'register("/herbicida/sw.js", { scope: "/herbicida/" })');
+// Cargador: la app completa se guarda en Google Sheets (pestaña Mapas, clave "_app_herbicida").
+// Abre al instante con la última versión guardada en el equipo; la app busca actualizaciones al abrir.
+addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__bip = e; });
+(async function () {
+  var API = "https://script.google.com/macros/s/AKfycbxfAiweKGboTLojecUtLidFI-q_O0SpX-1pzktQ8Ek9N9JyjF1V17hlwhL_KOj8bumfYw/exec";
+  var K = "hx.mapas", h = null;
+  try { var m = JSON.parse(localStorage.getItem(K) || "null"); h = m && m._app_herbicida; } catch (e) {}
+  if (h) { try { localStorage.setItem(K + ".t", "0"); } catch (e) {} }
+  else {
+    try {
+      var j = await (await fetch(API + "?action=mapas", { cache: "no-store" })).json();
+      if (j.ok && j.mapas) { h = j.mapas._app_herbicida; try { localStorage.setItem(K, JSON.stringify(j.mapas)); localStorage.setItem(K + ".t", String(Date.now())); } catch (e) {} }
+    } catch (e) {}
+  }
+  if (!h || h.indexOf("ACT") < 0) { document.getElementById("msg").textContent = "Sin conexión. Abre la app una vez con internet."; return; }
+  window.__appHtml = h;
   document.open(); document.write(h); document.close();
 })();
 </script></body></html>
